@@ -7,6 +7,7 @@ pub mod manager;
 pub mod model_info;
 pub mod model_presets;
 mod originator;
+pub mod ovrin_models;
 pub mod test_support;
 
 pub use catalog::CatalogModel;

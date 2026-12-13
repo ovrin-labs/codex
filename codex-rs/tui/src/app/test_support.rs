@@ -190,6 +190,7 @@ pub(crate) async fn make_test_app() -> Box<App> {
         pending_update_action: None,
         daemon_restart: None,
         remote_control_pending: false,
+        ovrin_remote_server: None,
         pending_shutdown_exit_thread_id: None,
         windows_sandbox: WindowsSandboxState::default(),
         threads: Default::default(),

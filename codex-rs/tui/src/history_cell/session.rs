@@ -43,8 +43,8 @@ pub(crate) fn with_border_with_inner_width(
 /// Brand title shared by the session header and the status card; each owns its own indentation.
 pub(crate) fn codex_title(version: &str) -> Vec<Span<'static>> {
     vec![
-        ">_ ".fg(accent_color()),
-        "OpenAI Codex".bold(),
+        "☾ ".fg(accent_color()).bold(),
+        "OVRIN Codex".bold(),
         format!(" (v{version})").dim(),
     ]
 }
@@ -242,6 +242,11 @@ pub(crate) fn new_session_info(
             ]),
             Line::from(vec![
                 "  ".into(),
+                "/remote".into(),
+                " - start browser remote access with QR code (alias: /collab)".dim(),
+            ]),
+            Line::from(vec![
+                "  ".into(),
                 "/review".into(),
                 " - review any changes and find issues".dim(),
             ]),
@@ -383,12 +388,18 @@ impl HistoryCell for SessionHeaderHistoryCell {
         let width = usize::from(width);
         let mut title = vec!["  ".into()];
         title.extend(codex_title(self.version));
+        let model_summary = match self.reasoning_label() {
+            Some(reasoning) => format!("{} · {reasoning}", self.model),
+            None => self.model.clone(),
+        };
         let mut lines = vec![
             Line::default(),
             Line::from(title),
             Line::from(vec![
                 "     ".into(),
-                self.format_directory(Some(width.saturating_sub(/*rhs*/ 5)))
+                model_summary.fg(accent_color()),
+                "  ·  ".dim(),
+                self.format_directory(Some(width.saturating_sub(/*rhs*/ 28)))
                     .dim(),
             ]),
         ];
@@ -406,7 +417,7 @@ impl HistoryCell for SessionHeaderHistoryCell {
 
     fn raw_lines(&self) -> Vec<Line<'static>> {
         let mut lines = vec![
-            Line::from(format!("OpenAI Codex (v{})", self.version)),
+            Line::from(format!("OVRIN Codex (v{})", self.version)),
             Line::from(format!(
                 "model: {}{}",
                 self.model,

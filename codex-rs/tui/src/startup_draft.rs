@@ -211,7 +211,7 @@ impl StartupDraftPump {
             session_action,
             StartupDraftSessionAction::New | StartupDraftSessionAction::NewWhileRunning
         ) {
-            blossom.start_fresh();
+            blossom.start_with_sweep();
         }
         let header = startup_session_header(/*cwd*/ None);
         Self {

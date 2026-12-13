@@ -107,8 +107,9 @@ use codex_protocol::auth::AuthMode;
 use codex_protocol::protocol::AskForApproval;
 use codex_protocol::user_input::UserInput;
 
-/// Codex CLI
+/// OVRIN Codex CLI
 ///
+/// Local-first coding harness (OBLITERATUS Qwen4 default, GPT-gated catalog, /remote QR control).
 /// If no subcommand is specified, options will be forwarded to the interactive CLI.
 #[derive(Debug, Parser)]
 #[clap(
@@ -190,6 +191,9 @@ enum Subcommand {
     /// Diagnose local Codex installation, config, auth, and runtime health.
     Doctor(DoctorCommand),
 
+    /// Render the OVRIN Crescent splash banner (`xbox/cli`-style diagonal gold sweep).
+    Banner(BannerCommand),
+
     /// Run commands within a Codex-provided sandbox.
     Sandbox(SandboxCommand),
 
@@ -240,6 +244,17 @@ struct CompletionCommand {
     /// Shell to generate completions for
     #[clap(value_enum, default_value_t = Shell::Bash)]
     shell: Shell,
+}
+
+#[derive(Debug, Parser)]
+struct BannerCommand {
+    /// Render the settled frame immediately without the diagonal sweep animation.
+    #[arg(long = "static", default_value_t = false)]
+    r#static: bool,
+
+    /// Render the compact 24x12 OVRIN Crescent for narrow terminals.
+    #[arg(long = "compact", default_value_t = false)]
+    compact: bool,
 }
 
 #[derive(Debug, Parser)]
@@ -1830,6 +1845,23 @@ async fn dispatch_cli(
             )
             .await?;
         }
+        Some(Subcommand::Banner(banner_cli)) => {
+            let model = interactive
+                .model
+                .as_deref()
+                .unwrap_or("qwen4-35b-a3b-obliterated");
+            let provider = interactive
+                .oss_provider
+                .as_deref()
+                .unwrap_or("lmstudio · 127.0.0.1:1234/v1");
+            codex_tui::ovrin_branding::print_cli_banner(
+                model,
+                provider,
+                env!("CARGO_PKG_VERSION"),
+                !banner_cli.r#static,
+                banner_cli.compact,
+            )?;
+        }
         Some(Subcommand::Sandbox(SandboxCommand {
             host: mut sandbox_cli,
             subcommand,
@@ -2431,7 +2463,8 @@ fn unsupported_subcommand_name_for_strict_config(
         | Some(Subcommand::Delete(_))
         | Some(Subcommand::Unarchive(_))
         | Some(Subcommand::Fork(_))
-        | Some(Subcommand::Doctor(_)) => None,
+        | Some(Subcommand::Doctor(_))
+        | Some(Subcommand::Banner(_)) => None,
         Some(Subcommand::AppServer(app_server)) if app_server.subcommand.is_none() => None,
         Some(Subcommand::AppServer(app_server)) => {
             Some(app_server_subcommand_name(app_server.subcommand.as_ref()))

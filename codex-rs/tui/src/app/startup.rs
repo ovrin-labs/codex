@@ -1193,6 +1193,7 @@ See the Codex keymap documentation for supported actions and examples."
             pending_update_action: None,
             daemon_restart: None,
             remote_control_pending: false,
+            ovrin_remote_server: None,
             pending_shutdown_exit_thread_id: None,
             windows_sandbox: WindowsSandboxState {
                 prompt_after_trust: should_prompt_windows_sandbox_nux_at_startup

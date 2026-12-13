@@ -651,6 +651,7 @@ pub(crate) struct App {
     /// Retained through all loop exits so shutdown cannot interrupt stop followed by start.
     daemon_restart: Option<JoinHandle<anyhow::Result<codex_app_server_daemon::LifecycleOutput>>>,
     remote_control_pending: bool,
+    ovrin_remote_server: Option<crate::ovrin_remote::OvrinRemoteServer>,
 
     /// Tracks the thread we intentionally shut down while exiting the app.
     ///

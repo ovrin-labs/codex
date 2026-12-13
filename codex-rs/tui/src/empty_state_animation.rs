@@ -1,14 +1,17 @@
-//! The blossom welcome animation for onboarding, with a full-color final pose.
-//! Visible time pauses while hidden. Fresh conversations start settled and can replay on a click.
+//! The OVRIN Crescent startup graphic and diagonal gold sweep animation.
+//! Visible time pauses while hidden. Fresh conversations start settled (or sweep on replay click).
 
+#[allow(dead_code)]
 mod geometry;
+#[allow(dead_code)]
 mod lighting;
+#[allow(dead_code)]
 mod paths;
 mod policy;
+#[allow(dead_code)]
 mod renderer;
 mod sequence;
 
-use std::sync::OnceLock;
 use std::time::Duration;
 use std::time::Instant;
 
@@ -19,20 +22,18 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Position;
 use ratatui::layout::Rect;
 use ratatui::layout::Size;
-use ratatui::style::Color;
 
 use crate::motion::MotionMode;
 use crate::terminal_palette;
-use lighting::Lighting;
 pub(crate) use policy::Presentation;
 pub(crate) use policy::is_startup_cell;
 use renderer::MAX_COLUMNS;
 use renderer::MAX_ROWS;
 use renderer::Renderer;
 
-pub(crate) const FRAME_INTERVAL: Duration = Duration::from_millis(/*millis*/ 50);
-// The preview's first visible pose (10.8s / 7.2s), also the start of an idle-screen replay.
-const SETTLED_BLOSSOM: f64 = 0.5;
+pub(crate) const FRAME_INTERVAL: Duration = Duration::from_millis(/*millis*/ 40);
+// Settled full-gold pose of the OVRIN Crescent.
+const SETTLED_BLOSSOM: f64 = 1.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ComposerState {
@@ -71,6 +72,16 @@ impl EmptyStateAnimation {
         self.opacity = 1.0;
     }
 
+    /// Start a fresh empty-state stage and immediately run one `xbox/cli`-style diagonal gold sweep.
+    pub(crate) fn start_with_sweep(&mut self) {
+        self.start_fresh();
+        #[cfg(not(test))]
+        {
+            self.replaying = true;
+            self.static_mark = Some(false);
+        }
+    }
+
     /// Keep the provisional pose when handing off to the live thread.
     pub(crate) fn continue_from(&mut self, source: &mut Self) {
         let mut previous = std::mem::take(source);
@@ -93,7 +104,7 @@ impl EmptyStateAnimation {
         was_replaying
     }
 
-    /// Replay only on the drawn blossom; unrelated gestures keep their normal owner.
+    /// Replay only on the drawn OVRIN Crescent; unrelated gestures keep their normal owner.
     pub(crate) fn handle_mouse(&mut self, mouse: MouseEvent) -> bool {
         let inside = self
             .stage
@@ -102,10 +113,9 @@ impl EmptyStateAnimation {
         match mouse.kind {
             MouseEventKind::Down(MouseButton::Left) if inside => {
                 self.start_fresh();
-                self.spin_elapsed =
-                    Duration::from_secs_f64(SETTLED_BLOSSOM * sequence::LOOP_SECONDS);
-                self.opacity = sequence::STATIC_OPACITY;
-                self.static_mark = Some(true);
+                self.spin_elapsed = Duration::ZERO;
+                self.opacity = 1.0;
+                self.static_mark = Some(false);
                 self.replaying = true;
                 true
             }
@@ -248,52 +258,22 @@ impl EmptyStateAnimation {
         let color_level = if background.is_some() && foreground.is_some() {
             terminal_palette::effective_stdout_color_level()
         } else {
-            terminal_palette::StdoutColorLevel::Unknown
+            terminal_palette::StdoutColorLevel::TrueColor
         };
-        let background = background.unwrap_or((15, 20, 37));
-        let light = Lighting::terminal(foreground.unwrap_or((210, 221, 235)), background);
-        let renderer = self.renderer.get_or_insert_default();
-        // Recheck on grid resize, even if the capped stage stays the same size.
-        // Test buffers have no associated terminal.
+        let background = background.unwrap_or((11, 13, 18));
+        let _ = &self.renderer;
         if !cfg!(test) && self.measured_screen != buffer.area.as_size() {
-            renderer.window_size = crossterm::terminal::window_size().ok();
             self.measured_screen = buffer.area.as_size();
         }
-        let cells = renderer.frame(area.width, area.height, phase, &light);
-        for (i, cell) in cells.iter().enumerate().filter(|(_, cell)| cell.dots != 0) {
-            let [_, r, g, b] = cell.rgb.to_be_bytes();
-            let target = &mut buffer[(
-                area.x + i as u16 % area.width,
-                area.y + i as u16 / area.width,
-            )];
-            target.set_char(char::from_u32(0x2800 + u32::from(cell.dots)).unwrap_or(' '));
-            let color = crate::color::blend((r, g, b), background, opacity);
-            let color = if color_level == terminal_palette::StdoutColorLevel::Ansi256 {
-                // Four bits per channel bound the cache and avoid palette searches each frame.
-                static COLORS: [OnceLock<Color>; 4096] = [const { OnceLock::new() }; 4096];
-                let (r, g, b) = (color.0 >> 4, color.1 >> 4, color.2 >> 4);
-                let index = usize::from(r) * 256 + usize::from(g) * 16 + usize::from(b);
-                *COLORS[index].get_or_init(|| {
-                    terminal_palette::best_color_for_level(
-                        (r * 16 + 8, g * 16 + 8, b * 16 + 8),
-                        color_level,
-                    )
-                })
-            } else {
-                terminal_palette::best_color_for_level(color, color_level)
-            };
-            target.set_fg(color);
-            // Default-color terminals can only step between normal and dim intensity.
-            if opacity < 0.5
-                && matches!(
-                    color_level,
-                    terminal_palette::StdoutColorLevel::Ansi16
-                        | terminal_palette::StdoutColorLevel::Unknown
-                )
-            {
-                target.set_style(target.style().dim());
-            }
-        }
+        let sweep_progress = phase.clamp(0.0, 1.0) as f32;
+        crate::ovrin_branding::paint_crescent_in_buffer(
+            area,
+            buffer,
+            sweep_progress,
+            opacity,
+            color_level,
+            background,
+        );
     }
 }
 

@@ -4306,10 +4306,20 @@ impl Config {
         }
 
         model_providers.retain(|id, _| requirements_toml.allows_model_provider(id));
+        let default_local_provider_id = if std::env::var("OPENAI_API_KEY")
+            .ok()
+            .is_some_and(|v| !v.trim().is_empty())
+            || !model_providers
+                .contains_key(codex_model_provider_info::LMSTUDIO_OSS_PROVIDER_ID)
+        {
+            OPENAI_PROVIDER_ID
+        } else {
+            codex_model_provider_info::LMSTUDIO_OSS_PROVIDER_ID
+        };
         let mut model_provider_id = config_layer_stack.required_model_provider().map(str::to_string)
             .or(model_provider)
             .or(cfg.model_provider)
-            .unwrap_or_else(|| OPENAI_PROVIDER_ID.to_owned());
+            .unwrap_or_else(|| default_local_provider_id.to_owned());
         // A saved selection can name a provider defined only by the required server.
         // Use the local default to fetch policy. Sessions require the applied bundle
         // and resolve the original selection again against its providers.
@@ -4985,7 +4995,9 @@ impl Config {
             main_execve_wrapper_exe: None,
             zsh_path: None,
 
-            hide_agent_reasoning: cfg.hide_agent_reasoning.unwrap_or(false),
+            hide_agent_reasoning: cfg
+                .hide_agent_reasoning
+                .unwrap_or(!model_provider.requires_openai_auth),
             show_raw_agent_reasoning: cfg
                 .show_raw_agent_reasoning
                 .or(show_raw_agent_reasoning)

@@ -368,6 +368,7 @@ mod tests {
                 SlashCommand::Mention,
                 SlashCommand::Status,
                 SlashCommand::Daemon,
+                SlashCommand::Remote,
                 SlashCommand::Rc,
                 SlashCommand::Warnings,
                 SlashCommand::Pwd,

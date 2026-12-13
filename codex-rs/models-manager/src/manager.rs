@@ -283,6 +283,7 @@ pub trait ModelsManager: fmt::Debug + Send + Sync {
 
     /// Build picker-ready presets from the active catalog snapshot.
     fn build_available_models(&self, mut remote_models: Vec<ModelInfo>) -> Vec<ModelPreset> {
+        crate::ovrin_models::merge_ovrin_local_models(&mut remote_models);
         remote_models.sort_by_key(|model| model.priority);
 
         let mut presets: Vec<ModelPreset> = remote_models.into_iter().map(Into::into).collect();
@@ -290,6 +291,12 @@ pub trait ModelsManager: fmt::Debug + Send + Sync {
             .auth_manager()
             .is_some_and(AuthManager::current_auth_uses_codex_backend);
         presets = ModelPreset::filter_by_auth(presets, uses_codex_backend);
+        presets = crate::ovrin_models::filter_presets_for_gpt_plan_account(
+            presets,
+            uses_codex_backend,
+            crate::ovrin_models::show_openai_models_override_enabled(),
+            /*keep_model_slug*/ None,
+        );
 
         ModelPreset::mark_default_by_picker_visibility(&mut presets);
 
@@ -1363,10 +1370,17 @@ fn construct_model_info(
     remote: Option<CatalogModel>,
     config: &ModelsManagerConfig,
 ) -> CatalogModel {
-    let mut resolved = remote.unwrap_or_else(|| CatalogModel {
-        model: model_info::model_info_from_slug(model).into(),
-        origin: ModelOrigin::Synthetic,
-    });
+    let mut resolved = remote
+        .or_else(|| {
+            crate::ovrin_models::find_ovrin_local_model(model).map(|local| CatalogModel {
+                model: local.into(),
+                origin: ModelOrigin::Bundled,
+            })
+        })
+        .unwrap_or_else(|| CatalogModel {
+            model: model_info::model_info_from_slug(model).into(),
+            origin: ModelOrigin::Synthetic,
+        });
     let mut metadata = Arc::unwrap_or_clone(resolved.model);
     metadata.slug = model.to_owned();
     resolved.model = model_info::with_config_overrides(metadata, config).into();

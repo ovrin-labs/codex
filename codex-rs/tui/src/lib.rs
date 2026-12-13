@@ -206,6 +206,8 @@ mod npm_registry;
 pub(crate) mod onboarding;
 mod open_in_codex;
 mod oss_selection;
+pub mod ovrin_branding;
+pub mod ovrin_remote;
 mod pager_overlay;
 mod projectless;
 mod render;

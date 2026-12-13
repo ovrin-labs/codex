@@ -99,7 +99,7 @@ fn is_h1_heading(line: &str) -> bool {
 /// Build a minimal fallback model descriptor for missing/unknown slugs.
 pub fn model_info_from_slug(slug: &str) -> ModelInfo {
     warn!("Unknown model {slug} is used. This will use fallback model metadata.");
-    ModelInfo {
+    let mut info = ModelInfo {
         slug: slug.to_string(),
         display_name: slug.to_string(),
         description: None,
@@ -150,7 +150,9 @@ pub fn model_info_from_slug(slug: &str) -> ModelInfo {
         multi_agent_tools_in_code_mode: None,
         code_mode_all_tools_schema: None,
         compress_skill_paths: None,
-    }
+    };
+    crate::ovrin_models::apply_qwen_local_fallback_defaults(&mut info);
+    info
 }
 
 fn local_model_messages() -> ModelMessages {

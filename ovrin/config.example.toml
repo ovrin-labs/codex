@@ -1,0 +1,43 @@
+# OVRIN Codex CLI — Local-First OBLITERATUS Qwen4 Configuration Example
+#
+# Copy to ~/.codex/config.toml (or pass via CODEX_HOME) to customize your local setup.
+# OVRIN Codex defaults to `qwen4-35b-a3b-obliterated` on `lmstudio` (127.0.0.1:1234/v1)
+# out of the box with zero OpenAI sign-in required.
+
+model = "qwen4-35b-a3b-obliterated"
+model_provider = "lmstudio"
+
+# Reasoning & context tuning for Qwen4-35B-A3B-OBLITERATED
+model_reasoning_effort = "low"
+model_reasoning_summary = "none"
+hide_agent_reasoning = true
+show_raw_agent_reasoning = false
+model_context_window = 524288
+model_auto_compact_token_limit = 420000
+web_search = "disabled"
+
+# Built-in local providers (included automatically — shown here for easy port/host overrides):
+#
+# [model_providers.lmstudio]
+# name = "LM Studio (Local)"
+# base_url = "http://127.0.0.1:1234/v1"
+# wire_api = "responses"
+# requires_openai_auth = false
+#
+# [model_providers.qwen4-local]
+# name = "OVRIN Local (llama-server)"
+# base_url = "http://127.0.0.1:8094/v1"
+# wire_api = "responses"
+# requires_openai_auth = false
+#
+# Profiles for quick switching (`codex -p llama` or `codex -p openai`):
+
+[profiles.llama]
+model = "qwen4-35b-a3b-obliterated"
+model_provider = "qwen4-local"
+model_context_window = 262144
+model_auto_compact_token_limit = 210000
+
+[profiles.openai]
+model_provider = "openai"
+hide_agent_reasoning = false

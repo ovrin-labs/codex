@@ -772,9 +772,12 @@ other non-default provider fields are not supported"
 
 pub const DEFAULT_LMSTUDIO_PORT: u16 = 1234;
 pub const DEFAULT_OLLAMA_PORT: u16 = 11434;
+pub const DEFAULT_OVRIN_LOCAL_PORT: u16 = 8094;
 
 pub const LMSTUDIO_OSS_PROVIDER_ID: &str = "lmstudio";
 pub const OLLAMA_OSS_PROVIDER_ID: &str = "ollama";
+pub const OVRIN_LOCAL_PROVIDER_ID: &str = "qwen4-local";
+pub const OVRIN_LOCAL_ALIAS_PROVIDER_ID: &str = "ovrin-local";
 
 /// Whether the provider name selects built-in authentication, even with a custom ID.
 pub fn uses_builtin_auth(name: &str) -> bool {
@@ -797,8 +800,17 @@ pub fn built_in_model_providers(
     let amazon_bedrock_runtime_provider =
         P::create_amazon_bedrock_runtime_provider(/*aws*/ None);
     let gcp_provider = P::create_gcp_provider();
+    let mut lmstudio_provider = create_oss_provider(DEFAULT_LMSTUDIO_PORT, WireApi::Responses);
+    lmstudio_provider.name = "LM Studio (Local)".into();
+    let ovrin_local_url = std::env::var("OVRIN_LOCAL_BASE_URL")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| format!("http://127.0.0.1:{DEFAULT_OVRIN_LOCAL_PORT}/v1"));
+    let mut ovrin_local_provider =
+        create_oss_provider_with_base_url(&ovrin_local_url, WireApi::Responses);
+    ovrin_local_provider.name = "OVRIN Local (llama-server)".into();
 
-    // Bundle OpenAI, supported cloud-hosted OpenAI backends, and local OSS providers.
+    // Bundle OpenAI, supported cloud-hosted OpenAI backends, and local OSS/OVRIN providers.
     // Other compatible providers can be added through `model_providers` in config.toml.
     [
         (OPENAI_PROVIDER_ID, openai_provider),
@@ -812,10 +824,9 @@ pub fn built_in_model_providers(
             OLLAMA_OSS_PROVIDER_ID,
             create_oss_provider(DEFAULT_OLLAMA_PORT, WireApi::Responses),
         ),
-        (
-            LMSTUDIO_OSS_PROVIDER_ID,
-            create_oss_provider(DEFAULT_LMSTUDIO_PORT, WireApi::Responses),
-        ),
+        (LMSTUDIO_OSS_PROVIDER_ID, lmstudio_provider),
+        (OVRIN_LOCAL_PROVIDER_ID, ovrin_local_provider.clone()),
+        (OVRIN_LOCAL_ALIAS_PROVIDER_ID, ovrin_local_provider),
     ]
     .into_iter()
     .map(|(k, v)| (k.to_string(), v))
@@ -879,6 +890,14 @@ pub fn merge_configured_model_providers(
             }
         } else if key == GCP_PROVIDER_ID {
             merge_gcp_provider_overrides(model_providers.get_mut(&key), provider)?;
+        } else if matches!(
+            key.as_str(),
+            LMSTUDIO_OSS_PROVIDER_ID
+                | OLLAMA_OSS_PROVIDER_ID
+                | OVRIN_LOCAL_PROVIDER_ID
+                | OVRIN_LOCAL_ALIAS_PROVIDER_ID
+        ) {
+            model_providers.insert(key, provider);
         } else {
             model_providers.entry(key).or_insert(provider);
         }

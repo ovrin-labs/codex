@@ -56,7 +56,9 @@ pub enum SlashCommand {
     Mention,
     Status,
     Daemon,
-    #[strum(to_string = "rc", serialize = "remote")]
+    #[strum(to_string = "remote", serialize = "collab")]
+    Remote,
+    #[strum(to_string = "rc")]
     Rc,
     Warnings,
     Cd,
@@ -121,7 +123,10 @@ impl SlashCommand {
             SlashCommand::Import => "import setup, this project, and recent chats from Claude Code",
             SlashCommand::Hooks => "view and manage lifecycle hooks",
             SlashCommand::Daemon => "Manage the local background server",
-            SlashCommand::Rc => "manage remote control for the local background server",
+            SlashCommand::Remote => {
+                "start browser remote access with QR code (/remote [view|lan|status|stop])"
+            }
+            SlashCommand::Rc => "manage OpenAI daemon remote control",
             SlashCommand::Warnings => "view retained warnings and diagnostic details",
             SlashCommand::Status => "show current session configuration and token usage",
             SlashCommand::Cd => "change the current working directory",
@@ -201,6 +206,7 @@ impl SlashCommand {
                 | SlashCommand::Side
                 | SlashCommand::Btw
                 | SlashCommand::Resume
+                | SlashCommand::Remote
                 | SlashCommand::Rc
         )
     }
@@ -219,6 +225,7 @@ impl SlashCommand {
                 | SlashCommand::Mention
                 | SlashCommand::Status
                 | SlashCommand::Daemon
+                | SlashCommand::Remote
                 | SlashCommand::Rc
                 | SlashCommand::Warnings
                 | SlashCommand::Pwd
@@ -238,7 +245,13 @@ impl SlashCommand {
     pub(crate) fn available_when_disconnected(self) -> bool {
         matches!(
             self,
-            Self::Warnings | Self::Config | Self::Rc | Self::Feedback | Self::Quit | Self::Exit
+            Self::Warnings
+                | Self::Config
+                | Self::Remote
+                | Self::Rc
+                | Self::Feedback
+                | Self::Quit
+                | Self::Exit
         )
     }
 
@@ -255,6 +268,7 @@ impl SlashCommand {
                 | SlashCommand::Quit
                 | SlashCommand::Exit
                 | SlashCommand::Status
+                | SlashCommand::Remote
                 | SlashCommand::Rc
                 | SlashCommand::Warnings
                 | SlashCommand::DebugConfig
@@ -305,6 +319,7 @@ impl SlashCommand {
             | SlashCommand::Hooks
             | SlashCommand::Status
             | SlashCommand::Daemon
+            | SlashCommand::Remote
             | SlashCommand::Rc
             | SlashCommand::Warnings
             | SlashCommand::Pwd

@@ -555,7 +555,11 @@ pub enum InputResult {
 fn parent_owned_command_is_allowed(command: SlashCommand, args: &str) -> bool {
     if matches!(
         command,
-        SlashCommand::Export | SlashCommand::Title | SlashCommand::Statusline | SlashCommand::Rc
+        SlashCommand::Export
+            | SlashCommand::Title
+            | SlashCommand::Statusline
+            | SlashCommand::Remote
+            | SlashCommand::Rc
     ) {
         return true;
     }
@@ -591,6 +595,7 @@ fn parent_owned_command_is_allowed(command: SlashCommand, args: &str) -> bool {
                 | SlashCommand::Status
                 | SlashCommand::Warnings
                 | SlashCommand::Daemon
+                | SlashCommand::Remote
                 | SlashCommand::Usage
                 | SlashCommand::Ide
                 | SlashCommand::DebugConfig
@@ -3476,7 +3481,8 @@ impl ChatComposer {
             matches!(
                 self.slash_input().command(name),
                 Some(SlashCommandItem::Builtin(command))
-                    if (name == command.command() || command == SlashCommand::Rc && name == "remote")
+                    if (name == command.command()
+                        || command == SlashCommand::Remote && name == "collab")
                         && parent_owned_command_is_allowed(command, args)
             )
         });

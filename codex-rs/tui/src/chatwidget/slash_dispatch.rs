@@ -597,6 +597,12 @@ impl ChatWidget {
                 self.add_hooks_output();
             }
             SlashCommand::Daemon => self.app_event_tx.send(AppEvent::OpenDaemonMenu),
+            SlashCommand::Remote => self.app_event_tx.send(AppEvent::OvrinRemote(
+                crate::ovrin_remote::OvrinRemoteCommand::Start {
+                    mode: crate::ovrin_remote::RemoteAccessMode::Control,
+                    force_lan: false,
+                },
+            )),
             SlashCommand::Rc => self.app_event_tx.send(AppEvent::RemoteControl(
                 crate::app::remote_control::Action::Menu,
             )),
@@ -871,6 +877,10 @@ impl ChatWidget {
         }
         self.picker_usage_mut().record_command(cmd.command());
         match cmd {
+            SlashCommand::Remote => match crate::ovrin_remote::OvrinRemoteCommand::parse_args(trimmed) {
+                Ok(cmd) => self.app_event_tx.send(AppEvent::OvrinRemote(cmd)),
+                Err(err) => self.add_error_message(err),
+            },
             SlashCommand::Rc => self.add_error_message(
                 "Open /rc and choose Disable to turn off remote control.".into(),
             ),
@@ -1395,6 +1405,7 @@ impl ChatWidget {
             SlashCommand::Ide
             | SlashCommand::Status
             | SlashCommand::Daemon
+            | SlashCommand::Remote
             | SlashCommand::Rc
             | SlashCommand::Pwd
             | SlashCommand::Usage

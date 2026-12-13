@@ -88,6 +88,16 @@ impl ChatWidget {
         let _accepted = self.submit_prompt(user_message, UserMessageSource::Prompt);
     }
 
+    pub(crate) fn submit_remote_prompt(&mut self, text: String) {
+        self.submit_user_message(text.into());
+        self.request_redraw();
+    }
+
+    pub(crate) fn interrupt_from_remote(&mut self) {
+        let _ = self.submit_op(AppCommand::interrupt());
+        self.request_redraw();
+    }
+
     pub(super) fn submit_prompt(
         &mut self,
         user_message: UserMessage,
@@ -166,6 +176,11 @@ impl ChatWidget {
             return (false, None);
         }
         self.empty_state_animation.borrow_mut().dismiss();
+        self.ovrin_remote_hub.set_session_meta(
+            self.current_model(),
+            &self.session_cwd().inferred_native_path_string(),
+        );
+        self.ovrin_remote_hub.record_user_message(&user_message.text);
         if !self.app_event_tx.view_focused()
             || self.input_queue.rate_limit_recovery_pending
             || self.pending_image_submission.is_some()

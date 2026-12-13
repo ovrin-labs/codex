@@ -15,7 +15,8 @@ fn parent_owned_thread_allows_local_commands() {
         ("/diff ", SlashCommand::Diff),
         ("/daemon", SlashCommand::Daemon),
         ("/rc", SlashCommand::Rc),
-        ("/remote", SlashCommand::Rc),
+        ("/remote", SlashCommand::Remote),
+        ("/collab", SlashCommand::Remote),
         ("/warnings", SlashCommand::Warnings),
     ] {
         let (mut composer, _rx) = new_test_composer();

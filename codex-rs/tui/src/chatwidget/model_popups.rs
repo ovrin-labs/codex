@@ -120,6 +120,13 @@ impl ChatWidget {
             self.open_luna_reserve_model_popup(presets, MODEL_SELECTION_VIEW_ID);
             return;
         }
+        let current_model_slug = self.current_model().to_string();
+        let presets = codex_models_manager::ovrin_models::filter_presets_for_gpt_plan_account(
+            presets,
+            self.has_chatgpt_account(),
+            codex_models_manager::ovrin_models::show_openai_models_override_enabled(),
+            Some(current_model_slug.as_str()),
+        );
         let presets: Vec<ModelPreset> = presets
             .into_iter()
             .filter(|preset| preset.show_in_picker)
@@ -256,13 +263,16 @@ impl ChatWidget {
             );
             return;
         }
-        let presets = self
-            .model_catalog
-            .try_list_models()
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|preset| preset.show_in_picker && !Self::is_auto_model(&preset.model))
-            .collect();
+        let current_model_slug = self.current_model().to_string();
+        let presets = codex_models_manager::ovrin_models::filter_presets_for_gpt_plan_account(
+            self.model_catalog.try_list_models().unwrap_or_default(),
+            self.has_chatgpt_account(),
+            codex_models_manager::ovrin_models::show_openai_models_override_enabled(),
+            Some(current_model_slug.as_str()),
+        )
+        .into_iter()
+        .filter(|preset| preset.show_in_picker && !Self::is_auto_model(&preset.model))
+        .collect();
         self.open_all_models_popup_with_view_id(presets, ALL_MODELS_SELECTION_VIEW_ID);
     }
 
@@ -315,7 +325,12 @@ impl ChatWidget {
             });
         }
 
-        let header = self.model_menu_header("Select Model and Effort", "");
+        let subtitle = if self.has_chatgpt_account() {
+            "Signed into a GPT plan account — local and OpenAI models shown."
+        } else {
+            "Local OVRIN catalog — sign in to a GPT plan account to show OpenAI GPT models."
+        };
+        let header = self.model_menu_header("Select Model and Effort", subtitle);
         self.show_model_selection_view(
             model_ids,
             SelectionViewParams {

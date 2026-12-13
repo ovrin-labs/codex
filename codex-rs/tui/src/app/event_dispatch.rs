@@ -201,6 +201,9 @@ impl App {
                     | AppEvent::GeneratedThreadTitle { .. }
                     | AppEvent::RecapStarted { .. }
                     | AppEvent::RecapGenerated { .. }
+                    | AppEvent::OvrinRemote(_)
+                    | AppEvent::OvrinRemotePrompt(_)
+                    | AppEvent::OvrinRemoteInterrupt
                     | AppEvent::FatalExitRequest(_)
             )
         {
@@ -323,6 +326,92 @@ impl App {
                 self.open_daemon_menu(policy_error.as_deref());
             }
             AppEvent::RemoteControl(_) | AppEvent::RemoteControlForBackend { .. } | AppEvent::RemoteControlFinished { .. } => {}
+            AppEvent::OvrinRemote(command) => {
+                use crate::ovrin_remote::OvrinRemoteCommand;
+                use crate::ovrin_remote::OvrinRemoteServer;
+                use crate::ovrin_remote::RemoteAccessHistoryCell;
+                use crate::ovrin_remote::network::TransportKind;
+
+                self.chat_widget.ovrin_remote_hub.set_session_meta(
+                    self.chat_widget.current_model(),
+                    &self.chat_widget.session_cwd().inferred_native_path_string(),
+                );
+                match command {
+                    OvrinRemoteCommand::Start { mode, force_lan } => {
+                        let needs_restart = self.ovrin_remote_server.as_ref().is_none_or(|server| {
+                            force_lan && server.info.transport == TransportKind::Tailscale
+                        });
+                        if needs_restart {
+                            if let Some(old) = self.ovrin_remote_server.take() {
+                                old.stop();
+                            }
+                            match OvrinRemoteServer::start(
+                                Arc::clone(&self.chat_widget.ovrin_remote_hub),
+                                self.app_event_tx.channel(),
+                                mode,
+                                force_lan,
+                            )
+                            .await
+                            {
+                                Ok(server) => {
+                                    let cell = RemoteAccessHistoryCell::new(
+                                        server.info.clone(),
+                                        mode,
+                                        server.connected_clients(),
+                                    );
+                                    self.ovrin_remote_server = Some(server);
+                                    self.chat_widget.add_to_history(cell);
+                                }
+                                Err(err) => {
+                                    self.chat_widget.add_error_message(err);
+                                }
+                            }
+                        } else if let Some(server) = &self.ovrin_remote_server {
+                            let cell = RemoteAccessHistoryCell::new(
+                                server.info.clone(),
+                                mode,
+                                server.connected_clients(),
+                            );
+                            self.chat_widget.add_to_history(cell);
+                        }
+                    }
+                    OvrinRemoteCommand::Status => {
+                        if let Some(server) = &self.ovrin_remote_server {
+                            let cell = RemoteAccessHistoryCell::new(
+                                server.info.clone(),
+                                server.info.preferred_mode,
+                                server.connected_clients(),
+                            );
+                            self.chat_widget.add_to_history(cell);
+                        } else {
+                            self.chat_widget.add_info_message(
+                                "OVRIN Remote Access is not running.".to_string(),
+                                Some("Run /remote (or /collab) to start and display a QR code.".to_string()),
+                            );
+                        }
+                    }
+                    OvrinRemoteCommand::Stop => {
+                        if let Some(server) = self.ovrin_remote_server.take() {
+                            server.stop();
+                            self.chat_widget.add_info_message(
+                                "OVRIN Remote Access stopped and session tokens revoked.".to_string(),
+                                /*hint*/ None,
+                            );
+                        } else {
+                            self.chat_widget.add_info_message(
+                                "OVRIN Remote Access is already stopped.".to_string(),
+                                /*hint*/ None,
+                            );
+                        }
+                    }
+                }
+            }
+            AppEvent::OvrinRemotePrompt(text) => {
+                self.chat_widget.submit_remote_prompt(text);
+            }
+            AppEvent::OvrinRemoteInterrupt => {
+                self.chat_widget.interrupt_from_remote();
+            }
             AppEvent::ConfirmDaemonRestart => self.confirm_daemon_restart(),
             AppEvent::RunDaemonRestart => {
                 if self.chat_widget.remote_connection.as_ref().is_some_and(|connection| connection.is_managed_daemon)

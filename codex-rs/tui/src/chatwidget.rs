@@ -555,6 +555,7 @@ pub(crate) struct ChatWidget {
     pub(crate) bidi_layout: bool,
     pub(crate) empty_state_animation:
         std::cell::RefCell<crate::empty_state_animation::EmptyStateAnimation>,
+    pub(crate) ovrin_remote_hub: Arc<crate::ovrin_remote::OvrinRemoteHub>,
     /// Saved thread preference. A model that requires Daybreak overrides this for its turns.
     pub(crate) daybreak_enabled: bool,
     app_event_tx: AppEventSender,

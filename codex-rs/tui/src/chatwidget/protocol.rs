@@ -137,6 +137,13 @@ impl ChatWidget {
                 }
             }
             ServerNotification::TurnStarted(notification) => {
+                if replay_kind.is_none() {
+                    self.ovrin_remote_hub.set_session_meta(
+                        self.current_model(),
+                        &self.session_cwd().inferred_native_path_string(),
+                    );
+                    self.ovrin_remote_hub.set_busy(true);
+                }
                 // Recovery can intercept the previous completion while this start is buffered.
                 // Finish that reply before the turn reset clears its item key.
                 if self.transcript.replayed_cloud_text.is_some()
@@ -187,6 +194,10 @@ impl ChatWidget {
                 }
             }
             ServerNotification::TurnCompleted(notification) => {
+                if replay_kind.is_none() {
+                    self.ovrin_remote_hub.record_assistant_message(None);
+                    self.ovrin_remote_hub.set_busy(false);
+                }
                 if replay_kind.is_none()
                     && !matches!(&self.pending_cloud_status, Some(PendingCloudStatus::CheckingIdle(turn_id, _)) if turn_id != &notification.turn.id)
                 {
@@ -199,6 +210,24 @@ impl ChatWidget {
                 self.handle_item_started_notification(notification, replay_kind);
             }
             ServerNotification::ItemCompleted(notification) => {
+                if replay_kind.is_none() {
+                    match &notification.item.payload {
+                        ThreadItemPayload::AgentMessage { text, .. } => {
+                            self.ovrin_remote_hub.record_assistant_message(Some(text));
+                        }
+                        ThreadItemPayload::CommandExecution { command, .. } => {
+                            self.ovrin_remote_hub
+                                .record_tool_event(&format!("$ {command}"));
+                        }
+                        ThreadItemPayload::FileChange { changes, .. } => {
+                            self.ovrin_remote_hub.record_tool_event(&format!(
+                                "Updated {} file(s)",
+                                changes.len()
+                            ));
+                        }
+                        _ => {}
+                    }
+                }
                 self.handle_item_completed_notification(notification, replay_kind);
             }
             ServerNotification::AgentMessageDelta(notification) => {
@@ -213,6 +242,10 @@ impl ChatWidget {
                             &notification.item_id,
                         ))
                 {
+                    if replay_kind.is_none() {
+                        self.ovrin_remote_hub
+                            .record_assistant_delta(&notification.delta);
+                    }
                     self.on_keyed_agent_message_delta(
                         (notification.turn_id, notification.item_id),
                         notification.delta,
