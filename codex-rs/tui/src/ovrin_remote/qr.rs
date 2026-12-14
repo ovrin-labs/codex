@@ -2,7 +2,7 @@
 //! and Unicode half-block terminal renderer (`█`, `▀`, `▄`, ` `).
 //!
 //! Zero external crates or runtime binaries required. Supports payloads up to 271 bytes,
-//! covering Tailscale MagicDNS / LAN URLs with 256-bit fragment auth tokens.
+//! covering outbound HTTPS relay / tunnel / LAN URLs with fragment auth tokens.
 
 use ratatui::style::Color;
 use ratatui::style::Style;

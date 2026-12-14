@@ -4345,6 +4345,7 @@ impl Config {
             })?
             .clone();
 
+        let model_provider_requires_openai_auth = model_provider.requires_openai_auth;
         let shell_environment_policy = ShellEnvironmentPolicy::from(cfg.shell_environment_policy);
         let allow_login_shell = cfg.allow_login_shell.unwrap_or(true);
 
@@ -4997,7 +4998,7 @@ impl Config {
 
             hide_agent_reasoning: cfg
                 .hide_agent_reasoning
-                .unwrap_or(!model_provider.requires_openai_auth),
+                .unwrap_or(!model_provider_requires_openai_auth),
             show_raw_agent_reasoning: cfg
                 .show_raw_agent_reasoning
                 .or(show_raw_agent_reasoning)

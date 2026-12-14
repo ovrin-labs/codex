@@ -388,7 +388,6 @@ pub struct RemoteSessionInfo {
     pub control_url: String,
     pub view_url: String,
     pub transport: network::TransportKind,
-    pub tailscale_detected: bool,
     pub preferred_mode: RemoteAccessMode,
 }
 
@@ -406,24 +405,26 @@ pub struct OvrinRemoteServer {
     clients: Arc<AtomicUsize>,
     shutdown: CancellationToken,
     hub: Arc<OvrinRemoteHub>,
+    tunnel: Option<network::OutboundTunnel>,
 }
 
 impl OvrinRemoteServer {
-    pub async fn start(
+    pub(crate) async fn start(
         hub: Arc<OvrinRemoteHub>,
         app_tx: UnboundedSender<AppEvent>,
         mode: RemoteAccessMode,
         force_lan: bool,
     ) -> Result<Self, String> {
         let port = network::preferred_bind_port();
-        let listener = TcpListener::bind(("0.0.0.0", port))
+        let bind_host = if force_lan { "0.0.0.0" } else { "127.0.0.1" };
+        let listener = TcpListener::bind((bind_host, port))
             .await
-            .map_err(|err| format!("Failed to bind OVRIN remote server on port {port}: {err}"))?;
+            .map_err(|err| format!("Failed to bind OVRIN remote server on {bind_host}:{port}: {err}"))?;
         let bind_addr = listener
             .local_addr()
             .map_err(|err| format!("Failed to inspect bound address: {err}"))?;
 
-        let resolved = network::resolve_reachable_endpoint(bind_addr.port(), force_lan).await;
+        let resolved = network::resolve_reachable_endpoint(bind_addr.port(), force_lan).await?;
         let control_token = generate_token();
         let view_token = generate_token();
         let control_url = format!("{}/#token={control_token}", resolved.base_url);
@@ -458,12 +459,12 @@ impl OvrinRemoteServer {
                 control_url,
                 view_url,
                 transport: resolved.transport,
-                tailscale_detected: resolved.tailscale_detected,
                 preferred_mode: mode,
             },
             clients,
             shutdown,
             hub,
+            tunnel: resolved.tunnel,
         })
     }
 
@@ -471,9 +472,12 @@ impl OvrinRemoteServer {
         self.clients.load(Ordering::Relaxed)
     }
 
-    pub fn stop(self) {
+    pub fn stop(mut self) {
         self.hub.set_active(false);
         self.shutdown.cancel();
+        if let Some(mut tunnel) = self.tunnel.take() {
+            tunnel.stop();
+        }
     }
 }
 
@@ -481,6 +485,9 @@ impl Drop for OvrinRemoteServer {
     fn drop(&mut self) {
         self.hub.set_active(false);
         self.shutdown.cancel();
+        if let Some(mut tunnel) = self.tunnel.take() {
+            tunnel.stop();
+        }
     }
 }
 
@@ -773,7 +780,6 @@ mod tests {
             .write_all(request.as_bytes())
             .await
             .expect("write request");
-        stream.shutdown().await.ok();
         let mut resp = String::new();
         stream
             .read_to_string(&mut resp)

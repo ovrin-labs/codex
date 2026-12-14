@@ -26,20 +26,19 @@ OVRIN Labs' local-first fork of [OpenAI Codex CLI](https://github.com/openai/cod
   - Local providers default `hide_agent_reasoning = true` and skip the OpenAI sign-in wall automatically.
 
 ### 3. Pi-Style Remote Browser Control (`/remote` & `/collab`)
-- Inspired by `oh-my-pi`'s `/collab` workflow: run `/remote` (or alias `/collab`) inside any live Codex TUI session to launch an embedded, token-authenticated HTTP + SSE server with zero external daemon or mobile app required.
-- Renders a **scannable Unicode half-block QR code** (pure-Rust ISO/IEC 18004 encoder) and clickable URL directly in the terminal.
+- Inspired by WhatsApp Web's outbound-relay QR pairing and `oh-my-pi`'s `/collab`: run `/remote` (or alias `/collab`) inside any live Codex TUI session to bridge your terminal to your phone browser over **5G / LTE / any Wi-Fi anywhere** — zero VPNs, zero Tailscale, zero same-Wi-Fi requirement, zero router port forwarding, and zero phone app installs.
+- Renders a **scannable Unicode half-block QR code** (pure-Rust ISO/IEC 18004 encoder) and clickable HTTPS URL directly in the terminal.
 - **Slash commands:**
-  - `/remote` or `/collab` — start (or re-display) a **Full Control** session (stream live output, send prompts, and stop/interrupt turns from your phone or laptop browser).
+  - `/remote` or `/collab` — start (or re-display) a **Full Control** outbound HTTPS session (stream live output, send prompts, and stop/interrupt turns from your phone or laptop browser anywhere).
   - `/remote view` — show a **View-Only** QR code and link (live mirror, prompt & interrupt endpoints return `403 Forbidden`).
-  - `/remote lan` — force local LAN IPv4 instead of Tailscale.
+  - `/remote lan` — explicitly bind local Wi-Fi/LAN only (for offline networks without internet).
   - `/remote status` — show active URL, transport, connected client count, and QR code.
-  - `/remote stop` — stop the server and revoke all session tokens.
-- **Automatic endpoint discovery:**
-  1. `OVRIN_REMOTE_PUBLIC_URL` (optional reverse proxy / `tailscale funnel` / `cloudflared` URL)
-  2. Active **Tailscale** MagicDNS hostname or Tailscale IPv4 (private WireGuard tailnet — works over cellular/remote Wi-Fi with zero port forwarding!)
-  3. Local **LAN** IPv4 (same Wi-Fi / subnet)
-  4. `127.0.0.1` loopback fallback
-- Set `OVRIN_REMOTE_PORT=<port>` to bind a fixed TCP port instead of an ephemeral OS port.
+  - `/remote stop` — tear down the outbound tunnel, stop the local server, and revoke all session tokens.
+- **Zero-VPN outbound transport priority:**
+  1. `OVRIN_REMOTE_PUBLIC_URL` (your own first-party HTTPS relay / domain, e.g. `https://remote.ovrinlabs.ca`)
+  2. Built-in **outbound-only HTTPS reverse tunnel** (`cloudflared` if installed, or system OpenSSH `ssh -R` — works immediately on cellular/5G with zero setup; set `OVRIN_REMOTE_SSH_TARGET` to route through your own SSH host if desired)
+  3. `/remote lan` explicit offline Wi-Fi fallback
+- Local server binds `127.0.0.1` in outbound tunnel mode, requires a 192-bit random token carried only in the URL `#token=` fragment (never sent in HTTP request lines), and cleanly terminates the tunnel on `/remote stop` or exit.
 
 ## Building from Source
 

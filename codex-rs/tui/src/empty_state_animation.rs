@@ -25,6 +25,8 @@ use ratatui::layout::Size;
 
 use crate::motion::MotionMode;
 use crate::terminal_palette;
+#[cfg(test)]
+use lighting::Lighting;
 pub(crate) use policy::Presentation;
 pub(crate) use policy::is_startup_cell;
 use renderer::MAX_COLUMNS;

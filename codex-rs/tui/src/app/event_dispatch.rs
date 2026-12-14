@@ -339,7 +339,8 @@ impl App {
                 match command {
                     OvrinRemoteCommand::Start { mode, force_lan } => {
                         let needs_restart = self.ovrin_remote_server.as_ref().is_none_or(|server| {
-                            force_lan && server.info.transport == TransportKind::Tailscale
+                            (force_lan && server.info.transport != TransportKind::Lan)
+                                || (!force_lan && server.info.transport == TransportKind::Lan)
                         });
                         if needs_restart {
                             if let Some(old) = self.ovrin_remote_server.take() {
