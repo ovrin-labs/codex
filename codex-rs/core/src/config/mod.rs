@@ -4483,7 +4483,16 @@ impl Config {
 
         let forced_login_method = cfg.forced_login_method;
 
-        let model = model.or(cfg.model);
+        let overridden_gpt_model_for_local = !model_provider_requires_openai_auth
+            && model.is_none()
+            && cfg.model.as_deref().is_none_or(
+                codex_models_manager::ovrin_models::is_openai_gpt_family_model,
+            );
+        let model = if overridden_gpt_model_for_local {
+            Some(codex_models_manager::ovrin_models::OVRIN_DEFAULT_LOCAL_MODEL_SLUG.to_string())
+        } else {
+            model.or(cfg.model)
+        };
         let notices = cfg.notice.unwrap_or_default();
         let service_tier = match service_tier_override {
             Some(Some(service_tier)) => Some(service_tier),
@@ -4868,8 +4877,12 @@ impl Config {
             daybreak_enabled: cfg.daybreak.unwrap_or(false),
             service_tier,
             review_model,
-            model_context_window: cfg.model_context_window,
-            model_auto_compact_token_limit: cfg.model_auto_compact_token_limit,
+            model_context_window: cfg.model_context_window.or_else(|| {
+                (!model_provider_requires_openai_auth).then_some(524_288)
+            }),
+            model_auto_compact_token_limit: cfg.model_auto_compact_token_limit.or_else(|| {
+                (!model_provider_requires_openai_auth).then_some(420_000)
+            }),
             model_auto_compact_token_limit_scope: cfg
                 .model_auto_compact_token_limit_scope
                 .unwrap_or_default(),
@@ -5025,9 +5038,15 @@ impl Config {
                 .as_ref()
                 .and_then(|auto_review| auto_review.circuit_break_action)
                 .unwrap_or_default(),
-            model_reasoning_effort: cfg.model_reasoning_effort,
+            model_reasoning_effort: if overridden_gpt_model_for_local {
+                Some(ReasoningEffort::High)
+            } else {
+                cfg.model_reasoning_effort
+            },
             plan_mode_reasoning_effort: cfg.plan_mode_reasoning_effort,
-            model_reasoning_summary: cfg.model_reasoning_summary,
+            model_reasoning_summary: cfg.model_reasoning_summary.or_else(|| {
+                (!model_provider_requires_openai_auth).then_some(ReasoningSummary::None)
+            }),
             model_catalog,
             model_verbosity: cfg.model_verbosity,
             chatgpt_base_url_is_explicit,
