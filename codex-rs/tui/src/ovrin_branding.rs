@@ -1,8 +1,8 @@
-//! OVRIN Crescent ASCII branding and `xbox/cli`-style diagonal gold sweep animation.
+//! Zeno / Soliton & OVRIN Crescent ASCII branding and `xbox/cli`-style diagonal gold sweep animation.
 //!
-//! Geometry is derived directly from the singular OVRIN crescent favicon (a circular
-//! outer contour with an inverted pointed-dome cutout converging at 6 o'clock), shaded
-//! across a 7-step density ramp (`- = + * # % @`) in metallic OVRIN Gold.
+//! Zeno renders the Soliton emblem (a solid obsidian circle bisected by a diagonal OVRIN Gold
+//! stripe) in the same 7-step shaded ASCII density ramp (`- = + * # % @`) and diagonal sweep
+//! animation style. The singular OVRIN Crescent mark is preserved alongside it for reuse.
 
 use std::io::IsTerminal;
 use std::io::Write;
@@ -19,7 +19,47 @@ use crate::color::blend;
 use crate::terminal_palette;
 use crate::terminal_palette::StdoutColorLevel;
 
-/// Full 40x20 OVRIN Crescent shaded ASCII mark.
+/// Full 40x20 Soliton shaded ASCII mark (solid obsidian circle with diagonal OVRIN Gold stripe).
+pub const SOLITON_FULL: &[&str] = &[
+    "                 oooooo                 ",
+    "           ooooo::::::::ooooo           ",
+    "        ooo::::::::::::::::::ooo        ",
+    "      oo:::::..............::==*##      ",
+    "    ooo:::.................=**##%@%%    ",
+    "   oo:::................==**#%%@%##**   ",
+    "  oo:::...............=+*##%@%%##*==oo  ",
+    " oo:::.............==**#%%@%##**=.:::oo ",
+    " oo::............=+*##%%%%#**==....::oo ",
+    " oo::.........==**##%%%##*+=.......::oo ",
+    " oo::.......=+**#%%%##**==.........::oo ",
+    " oo::....==+*##%%%#**+=............::oo ",
+    " oo:::.=+**##%%##*+==.............:::oo ",
+    "  oo==+**#%%##**+=...............:::oo  ",
+    "   ++*##%%#**+==................:::oo   ",
+    "    #%%##**+=.................:::ooo    ",
+    "      **+==::..............:::::oo      ",
+    "        ooo::::::::::::::::::ooo        ",
+    "           ooooo::::::::ooooo           ",
+    "                 oooooo                 ",
+];
+
+/// Compact 24x12 Soliton shaded ASCII mark for narrow viewports.
+pub const SOLITON_COMPACT: &[&str] = &[
+    "         oooooo         ",
+    "     oo::::::::::oo     ",
+    "   o::...........*#%@   ",
+    "  o::.........=*#%@%#*  ",
+    " o::........+*#%%#*=::o ",
+    " o:......=*#%%#*+....:o ",
+    " o:....+*#%%#*=......:o ",
+    " o::=+*#%#*+........::o ",
+    "  +*#%#*+=.........::o  ",
+    "   %#*+...........::o   ",
+    "     oo::::::::::oo     ",
+    "         oooooo         ",
+];
+
+/// Full 40x20 OVRIN Crescent shaded ASCII mark (preserved for reuse).
 pub const CRESCENT_FULL: &[&str] = &[
     "             +**#######***+             ",
     "         *###%%%%%%@@%%%%%###*+         ",
@@ -72,9 +112,15 @@ const BAND_HALF_WIDTH: f32 = 7.0;
 const CLI_SWEEP_FRAMES: usize = 18;
 const CLI_SWEEP_FRAME_MS: u64 = 38;
 
-/// Map a density ramp glyph to its metallic OVRIN Gold RGB color and bold flag.
+/// Map a density ramp glyph to its RGB color and bold flag.
+///
+/// Gold stripe / crescent ramp: `- = + * # % @`.
+/// Obsidian disc ramp (Soliton solid black circle): `. : o`.
 pub fn glyph_tone(ch: char) -> Option<((u8, u8, u8), bool)> {
     match ch {
+        '.' => Some(((26, 28, 36), false)),
+        ':' => Some(((44, 47, 58), false)),
+        'o' => Some(((72, 76, 90), false)),
         '-' => Some(((108, 78, 24), false)),
         '=' => Some(((146, 108, 32), false)),
         '+' => Some(((184, 140, 44), false)),
@@ -135,11 +181,11 @@ pub fn shaded_sweep_color(
     Some((final_rgb, bold))
 }
 
-/// Paint the OVRIN Crescent centered inside `area` on a `ratatui::Buffer`.
-///
-/// Automatically picks the 40x20 full mark or the 24x12 compact mark based on `area`,
-/// and draws a subtle `OVRIN · CODEX` caption beneath when vertical space allows.
-pub fn paint_crescent_in_buffer(
+/// Paint an ASCII emblem centered inside `area` on a `ratatui::Buffer`.
+fn paint_emblem_in_buffer(
+    full_grid: &[&str],
+    compact_grid: &[&str],
+    caption: &str,
     area: Rect,
     buffer: &mut Buffer,
     sweep_progress: f32,
@@ -152,9 +198,9 @@ pub fn paint_crescent_in_buffer(
     }
 
     let grid = if area.width >= 40 && area.height >= 20 {
-        CRESCENT_FULL
+        full_grid
     } else if area.width >= 24 && area.height >= 12 {
-        CRESCENT_COMPACT
+        compact_grid
     } else {
         return;
     };
@@ -201,7 +247,6 @@ pub fn paint_crescent_in_buffer(
     }
 
     if show_caption {
-        let caption = "O V R I N  ·  C O D E X";
         let cap_len = caption.chars().count() as u16;
         let cap_y = y_start + rows as u16;
         if cap_y < area.bottom() && cap_len <= area.width {
@@ -222,13 +267,56 @@ pub fn paint_crescent_in_buffer(
     }
 }
 
-/// Produce static `ratatui` lines of the OVRIN Crescent (settled metallic gold).
-pub fn crescent_ratatui_lines(compact: bool) -> Vec<Line<'static>> {
-    let grid = if compact {
-        CRESCENT_COMPACT
-    } else {
-        CRESCENT_FULL
-    };
+/// Paint the Soliton logo centered inside `area` on a `ratatui::Buffer` for Zeno.
+///
+/// Automatically picks the 40x20 full mark or the 24x12 compact mark based on `area`,
+/// and draws a subtle `O V R I N  ·  Z E N O` caption beneath when vertical space allows.
+pub fn paint_soliton_in_buffer(
+    area: Rect,
+    buffer: &mut Buffer,
+    sweep_progress: f32,
+    opacity: f32,
+    color_level: StdoutColorLevel,
+    background: (u8, u8, u8),
+) {
+    paint_emblem_in_buffer(
+        SOLITON_FULL,
+        SOLITON_COMPACT,
+        "O V R I N  ·  Z E N O",
+        area,
+        buffer,
+        sweep_progress,
+        opacity,
+        color_level,
+        background,
+    );
+}
+
+/// Paint the OVRIN Crescent centered inside `area` on a `ratatui::Buffer` (preserved for reuse).
+#[allow(dead_code)]
+pub fn paint_crescent_in_buffer(
+    area: Rect,
+    buffer: &mut Buffer,
+    sweep_progress: f32,
+    opacity: f32,
+    color_level: StdoutColorLevel,
+    background: (u8, u8, u8),
+) {
+    paint_emblem_in_buffer(
+        CRESCENT_FULL,
+        CRESCENT_COMPACT,
+        "O V R I N",
+        area,
+        buffer,
+        sweep_progress,
+        opacity,
+        color_level,
+        background,
+    );
+}
+
+/// Produce static `ratatui` lines of an emblem grid (settled tones).
+fn emblem_ratatui_lines(grid: &[&str]) -> Vec<Line<'static>> {
     let color_level = terminal_palette::effective_stdout_color_level();
     grid.iter()
         .map(|row| {
@@ -250,7 +338,27 @@ pub fn crescent_ratatui_lines(compact: bool) -> Vec<Line<'static>> {
         .collect()
 }
 
-/// Format a single ANSI truecolor frame of the `xbox/cli`-style OVRIN Codex splash banner.
+/// Produce static `ratatui` lines of the Soliton mark (settled obsidian + metallic gold).
+#[allow(dead_code)]
+pub fn soliton_ratatui_lines(compact: bool) -> Vec<Line<'static>> {
+    emblem_ratatui_lines(if compact {
+        SOLITON_COMPACT
+    } else {
+        SOLITON_FULL
+    })
+}
+
+/// Produce static `ratatui` lines of the OVRIN Crescent (settled metallic gold; preserved for reuse).
+#[allow(dead_code)]
+pub fn crescent_ratatui_lines(compact: bool) -> Vec<Line<'static>> {
+    emblem_ratatui_lines(if compact {
+        CRESCENT_COMPACT
+    } else {
+        CRESCENT_FULL
+    })
+}
+
+/// Format a single ANSI truecolor frame of the `xbox/cli`-style Zeno (Soliton) splash banner.
 pub fn format_cli_banner_frame(
     model: &str,
     provider: &str,
@@ -260,17 +368,17 @@ pub fn format_cli_banner_frame(
     side_by_side: bool,
 ) -> String {
     let grid = if compact {
-        CRESCENT_COMPACT
+        SOLITON_COMPACT
     } else {
-        CRESCENT_FULL
+        SOLITON_FULL
     };
     let rows = grid.len();
     let cols = grid.first().map_or(0, |line| line.chars().count());
     let bg = (11, 13, 18);
 
     let metadata: Vec<String> = vec![
-        format!("\x1b[1;38;2;246;205;82mOVRIN CODEX\x1b[0m \x1b[38;2;150;142;122mv{version}\x1b[0m"),
-        "\x1b[38;2;140;134;120mLocal-first coding harness\x1b[0m".to_string(),
+        format!("\x1b[1;38;2;246;205;82mZENO\x1b[0m \x1b[38;2;150;142;122mv{version}\x1b[0m"),
+        "\x1b[38;2;140;134;120mOVRIN local-first coding harness\x1b[0m".to_string(),
         "\x1b[38;2;72;58;32m──────────────────────────────────────────\x1b[0m".to_string(),
         format!("\x1b[38;2;126;118;100mmodel    \x1b[0m\x1b[1;38;2;246;205;82m{model}\x1b[0m"),
         format!("\x1b[38;2;126;118;100mprovider \x1b[0m\x1b[38;2;216;220;230m{provider}\x1b[0m"),
@@ -340,9 +448,9 @@ pub fn print_cli_banner(
 
     if animated && is_tty {
         let grid_rows = if compact {
-            CRESCENT_COMPACT.len()
+            SOLITON_COMPACT.len()
         } else {
-            CRESCENT_FULL.len()
+            SOLITON_FULL.len()
         };
         let total_lines = if side_by_side {
             grid_rows
@@ -384,7 +492,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn crescent_grids_have_uniform_dimensions() {
+    fn soliton_and_crescent_grids_have_uniform_dimensions() {
+        assert_eq!(SOLITON_FULL.len(), 20);
+        for row in SOLITON_FULL {
+            assert_eq!(row.chars().count(), 40);
+        }
+        assert_eq!(SOLITON_COMPACT.len(), 12);
+        for row in SOLITON_COMPACT {
+            assert_eq!(row.chars().count(), 24);
+        }
         assert_eq!(CRESCENT_FULL.len(), 20);
         for row in CRESCENT_FULL {
             assert_eq!(row.chars().count(), 40);
@@ -405,7 +521,31 @@ mod tests {
     }
 
     #[test]
-    fn buffer_paint_draws_crescent_and_caption() {
+    fn buffer_paint_draws_soliton_and_zeno_caption() {
+        let area = Rect::new(0, 0, 60, 21);
+        let mut buf = Buffer::empty(area);
+        paint_soliton_in_buffer(
+            area,
+            &mut buf,
+            1.0,
+            1.0,
+            StdoutColorLevel::TrueColor,
+            (11, 13, 18),
+        );
+        let rendered: String = (0..area.height)
+            .map(|y| {
+                (0..area.width)
+                    .map(|x| buf[(x, y)].symbol())
+                    .collect::<String>()
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(rendered.contains("oooooo"));
+        assert!(rendered.contains("Z E N O"));
+    }
+
+    #[test]
+    fn buffer_paint_preserves_crescent() {
         let area = Rect::new(0, 0, 60, 21);
         let mut buf = Buffer::empty(area);
         paint_crescent_in_buffer(
@@ -438,7 +578,7 @@ mod tests {
             false,
             true,
         );
-        assert!(frame.contains("OVRIN CODEX"));
+        assert!(frame.contains("ZENO"));
         assert!(frame.contains("qwen4-35b-a3b-obliterated"));
         assert!(frame.contains("/remote"));
     }

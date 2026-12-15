@@ -1,20 +1,20 @@
-# OVRIN Codex CLI (`ovrin-labs/codex`)
+# Zeno (`ovrin-labs/codex`)
 
-OVRIN Labs' local-first fork of [OpenAI Codex CLI](https://github.com/openai/codex) (`rust-v0.177.4`), tailored for local MoE coding workflows centered on **OBLITERATUS Qwen4**, clean OVRIN Crescent branding, GPT-plan model gating, and zero-app browser remote control.
+OVRIN Labs' local-first coding harness based on [OpenAI Codex CLI](https://github.com/openai/codex) (`rust-v0.177.4`), tailored for local MoE coding workflows centered on **OBLITERATUS Qwen4**, Soliton emblem branding, GPT-plan model gating, and zero-app browser remote control.
 
 ## Key Customizations
 
-### 1. OVRIN Crescent Graphic & Gold Sweep Animation (`xbox/cli`-style)
-- Replaces the upstream empty-state/welcome graphic with the **singular OVRIN Crescent** shaded across a 7-step metallic ASCII density ramp (`- = + * # % @`) in truecolor OVRIN Gold (`#6C4E18` → `#EDBD36` → `#FFF2B8`).
-- Runs a smooth diagonal light-band sweep (`col + row * 2`) on startup and whenever you click the crescent in the TUI.
+### 1. Soliton Emblem & Gold Sweep Animation (`xbox/cli`-style)
+- Replaces the upstream empty-state/welcome graphic with the **Soliton emblem** (a solid obsidian circle bisected by a diagonal OVRIN Gold stripe) shaded across a 7-step metallic ASCII density ramp (`- = + * # % @` over `. : o` obsidian) in truecolor OVRIN Gold (`#6C4E18` → `#EDBD36` → `#FFF2B8`). The singular OVRIN Crescent mark is preserved in `tui/src/ovrin_branding.rs` for reuse.
+- Runs a smooth diagonal light-band sweep (`col + row * 2`) on startup and whenever you click the emblem in the TUI.
 - Automatically adapts between the full `40×20` mark and the compact `24×12` mark for narrow terminals, with graceful TrueColor → 256-color → 16-color fallback.
 - Includes a standalone splash command:
   ```bash
-  codex banner           # animated diagonal gold sweep (on TTY)
-  codex banner --static  # settled frame for scripts / preview
-  codex banner --compact # compact 24x12 mark
+  zeno banner           # animated diagonal gold sweep (on TTY)
+  zeno banner --static  # settled frame for scripts / preview
+  zeno banner --compact # compact 24x12 mark
   ```
-- Updates the TUI accent palette and session header (`☾ OVRIN Codex`) to OVRIN Gold while surfacing active model + reasoning effort right at the top.
+- Updates the TUI accent palette and session header (`⊘ Zeno`) to OVRIN Gold while surfacing active model + reasoning effort right at the top.
 
 ### 2. Local-First Model Catalog & GPT-Plan Account Gating
 - **GPT pruning by default:** OpenAI cloud models (`gpt-*`, `codex-*`, `o1*`, `o3*`, `o4*`, `chatgpt-*`) are pruned from the default `/model` view whenever you are **not** signed into a ChatGPT / GPT plan account.

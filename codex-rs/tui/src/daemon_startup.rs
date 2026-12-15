@@ -27,6 +27,8 @@ pub(super) fn is_builtin_oss_provider(provider: &str) -> bool {
         provider,
         codex_model_provider_info::OLLAMA_OSS_PROVIDER_ID
             | codex_model_provider_info::LMSTUDIO_OSS_PROVIDER_ID
+            | "qwen4-local"
+            | "ovrin-local"
     )
 }
 

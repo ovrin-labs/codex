@@ -268,7 +268,7 @@ impl EmptyStateAnimation {
             self.measured_screen = buffer.area.as_size();
         }
         let sweep_progress = phase.clamp(0.0, 1.0) as f32;
-        crate::ovrin_branding::paint_crescent_in_buffer(
+        crate::ovrin_branding::paint_soliton_in_buffer(
             area,
             buffer,
             sweep_progress,

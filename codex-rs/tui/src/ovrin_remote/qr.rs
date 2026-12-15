@@ -113,7 +113,7 @@ impl QrMatrix {
     /// Render the QR code as crisp high-contrast `ratatui` lines using Unicode half-blocks
     /// (`█`, `▀`, `▄`, ` `) with a 2-module white quiet zone for reliable phone scanning.
     pub fn to_ratatui_lines(&self, indent: &str) -> Vec<Line<'static>> {
-        let quiet: isize = 2;
+        let quiet: isize = 4;
         let total = self.size as isize + quiet * 2;
         let style = Style::default().fg(Color::Black).bg(Color::White);
         let mut lines = Vec::new();

@@ -26,7 +26,7 @@ const OVRIN_SHOW_OPENAI_MODELS_ENV: &str = "OVRIN_SHOW_OPENAI_MODELS";
 const CODEX_SHOW_OPENAI_MODELS_ENV: &str = "CODEX_SHOW_OPENAI_MODELS";
 
 const QWEN4_LOCAL_INSTRUCTIONS: &str = "\
-You are OVRIN Codex, a fast, local-first coding agent running on Qwen4 in the user's workspace.\n\
+You are Zeno, a fast, local-first coding agent running on Qwen4 in the user's workspace.\n\
 \n\
 # Core Discipline\n\
 - Ground every claim and edit in actual files and command output on disk. Never guess file paths, symbols, or command results.\n\

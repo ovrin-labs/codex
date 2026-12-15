@@ -1400,7 +1400,10 @@ async fn run_ratatui_app(
             }
         }
     }
-    app_server_session.model_provider_override = overrides.model_provider.clone();
+    app_server_session.model_provider_override = overrides.model_provider.clone().or_else(|| {
+        (!initial_config.model_provider.requires_openai_auth)
+            .then(|| initial_config.model_provider_id.clone())
+    });
     let mut app_server = Some(app_server_session);
     // Folder consent runs after the picker resolves the actual destination.
     let should_show_trust_screen_flag = false;
@@ -1428,9 +1431,10 @@ async fn run_ratatui_app(
             return Err(err.into());
         }
     };
-    let requires_openai_auth = startup_account
-        .as_ref()
-        .is_some_and(|account| account.requires_openai_auth);
+    let requires_openai_auth = initial_config.model_provider.requires_openai_auth
+        && startup_account
+            .as_ref()
+            .is_some_and(|account| account.requires_openai_auth);
     let should_show_onboarding = should_show_onboarding(
         login_status,
         requires_openai_auth,

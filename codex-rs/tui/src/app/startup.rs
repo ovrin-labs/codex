@@ -403,7 +403,11 @@ impl App {
             harness_overrides,
             &config.cwd
         ));
-        app_server.model_provider_override = harness_overrides.model_provider.clone();
+        app_server.model_provider_override =
+            harness_overrides.model_provider.clone().or_else(|| {
+                (!config.model_provider.requires_openai_auth)
+                    .then(|| config.model_provider_id.clone())
+            });
         let fresh_start = matches!(
             &session_selection,
             SessionSelection::StartFresh | SessionSelection::Exit

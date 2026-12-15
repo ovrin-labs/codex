@@ -107,7 +107,7 @@ use codex_protocol::auth::AuthMode;
 use codex_protocol::protocol::AskForApproval;
 use codex_protocol::user_input::UserInput;
 
-/// OVRIN Codex CLI
+/// Zeno CLI (OVRIN Codex)
 ///
 /// Local-first coding harness (OBLITERATUS Qwen4 default, GPT-gated catalog, /remote QR control).
 /// If no subcommand is specified, options will be forwarded to the interactive CLI.

@@ -133,7 +133,7 @@ impl WidgetRef for &WelcomeWidget {
         lines.push(Line::from(vec![
             "  ".into(),
             "Welcome to ".into(),
-            "OVRIN Codex".bold(),
+            "Zeno".bold(),
             ", local-first coding harness".into(),
         ]));
 

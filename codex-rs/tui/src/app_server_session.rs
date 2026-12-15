@@ -1014,11 +1014,12 @@ impl AppServerSession {
         &mut self,
         config: &Config,
     ) -> Result<GetAccountResponse> {
-        // account/read describes the daemon default. An unauthenticated OSS
-        // provider must not inherit its credentials or login failures.
-        if self.has_daemon_provider_override()
-            && !config.model_provider.requires_openai_auth
-            && crate::daemon_startup::is_builtin_oss_provider(&config.model_provider_id)
+        // account/read describes the daemon default. An unauthenticated local/OSS
+        // provider must never inherit OpenAI credentials or login prompts from a
+        // shared background daemon.
+        if !config.model_provider.requires_openai_auth
+            && (self.has_daemon_provider_override()
+                || crate::daemon_startup::is_builtin_oss_provider(&config.model_provider_id))
         {
             return Ok(GetAccountResponse {
                 account: None,

@@ -660,10 +660,15 @@ pub(super) async fn run_main_inner(
     } else {
         None
     };
+    if !config.model_provider.requires_openai_auth {
+        daemon_exclusion = Some("ovrin local-first provider");
+        app_server_target = AppServerTarget::Embedded;
+    }
     let auto_start_daemon = cfg!(any(unix, windows))
         && (cli.agents_overview || config.features.enabled(Feature::DaemonAutoStart))
         && implicit_connection
         && !cli.no_daemon
+        && daemon_exclusion.is_none()
         && !app_server_target.uses_remote_workspace();
     let overrides_block_discovery =
         implicit_connection && overrides_block_initial_discovery && !custom_oss_provider;
