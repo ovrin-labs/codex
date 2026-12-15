@@ -5,7 +5,7 @@ OVRIN Labs' local-first coding harness based on [OpenAI Codex CLI](https://githu
 ## Key Customizations
 
 ### 1. Soliton Emblem & Gold Sweep Animation (`xbox/cli`-style)
-- Replaces the upstream empty-state/welcome graphic with the **Soliton emblem** (a solid obsidian circle bisected by a diagonal OVRIN Gold stripe) shaded across a 7-step metallic ASCII density ramp (`- = + * # % @` over `. : o` obsidian) in truecolor OVRIN Gold (`#6C4E18` → `#EDBD36` → `#FFF2B8`). The singular OVRIN Crescent mark is preserved in `tui/src/ovrin_branding.rs` for reuse.
+- Replaces the upstream empty-state/welcome graphic with the **Soliton emblem** (two metallic OVRIN Gold halves separated by a diagonal void strip) shaded across a 7-step ASCII density ramp (`- = + * # % @`) in truecolor OVRIN Gold (`#6C4E18` → `#EDBD36` → `#FFF2B8`). The singular OVRIN Crescent mark is preserved in `tui/src/ovrin_branding.rs` for reuse.
 - Runs a smooth diagonal light-band sweep (`col + row * 2`) on startup and whenever you click the emblem in the TUI.
 - Automatically adapts between the full `40×20` mark and the compact `24×12` mark for narrow terminals, with graceful TrueColor → 256-color → 16-color fallback.
 - Includes a standalone splash command:

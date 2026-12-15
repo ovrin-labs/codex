@@ -19,44 +19,44 @@ use crate::color::blend;
 use crate::terminal_palette;
 use crate::terminal_palette::StdoutColorLevel;
 
-/// Full 40x20 Soliton shaded ASCII mark (solid obsidian circle with diagonal OVRIN Gold stripe).
+/// Full 40x20 Soliton shaded ASCII mark (two OVRIN Gold halves separated by a diagonal void).
 pub const SOLITON_FULL: &[&str] = &[
-    "                 oooooo                 ",
-    "           ooooo::::::::ooooo           ",
-    "        ooo::::::::::::::::::ooo        ",
-    "      oo:::::..............::==*##      ",
-    "    ooo:::.................=**##%@%%    ",
-    "   oo:::................==**#%%@%##**   ",
-    "  oo:::...............=+*##%@%%##*==oo  ",
-    " oo:::.............==**#%%@%##**=.:::oo ",
-    " oo::............=+*##%%%%#**==....::oo ",
-    " oo::.........==**##%%%##*+=.......::oo ",
-    " oo::.......=+**#%%%##**==.........::oo ",
-    " oo::....==+*##%%%#**+=............::oo ",
-    " oo:::.=+**##%%##*+==.............:::oo ",
-    "  oo==+**#%%##**+=...............:::oo  ",
-    "   ++*##%%#**+==................:::oo   ",
-    "    #%%##**+=.................:::ooo    ",
-    "      **+==::..............:::::oo      ",
-    "        ooo::::::::::::::::::ooo        ",
-    "           ooooo::::::::ooooo           ",
-    "                 oooooo                 ",
+    "                 ++++++                 ",
+    "           +***#########****+           ",
+    "        +**##%%%%%%%%%%%%%###**+        ",
+    "      **##%%%%%%%%%%%%%%%%%%%#*         ",
+    "    +*##%%%%%%%%%%%%%%%%%%#*            ",
+    "   +*#%%%%%%%%%%%%%%%%%%#*              ",
+    "  +*#%%%%%%%%%%%%%%%%%*           +**+  ",
+    " +*##%%%%%%%%%%%%%%#*           *###*+= ",
+    " +*#%%%%%%%%%%%%%*           *#%%###**+ ",
+    " +*#%%%%%%%%%%#*           *#%%%####**+ ",
+    " +*#%%%%%%%#*           *#%%%%%#####**+ ",
+    " +*#%%%%%#*           *#%%%%%%######*+= ",
+    " +**#%#*           *#%%%%%%%#######**+= ",
+    "  +**+           *#%%%%%%#########**+=  ",
+    "              +*#%%##############**+=   ",
+    "            *##################**++=    ",
+    "         +*##################**++=      ",
+    "        =++***###########***++==        ",
+    "           =+++++*****+++++==           ",
+    "                 ======                 ",
 ];
 
 /// Compact 24x12 Soliton shaded ASCII mark for narrow viewports.
 pub const SOLITON_COMPACT: &[&str] = &[
-    "         oooooo         ",
-    "     oo::::::::::oo     ",
-    "   o::...........*#%@   ",
-    "  o::.........=*#%@%#*  ",
-    " o::........+*#%%#*=::o ",
-    " o:......=*#%%#*+....:o ",
-    " o:....+*#%%#*=......:o ",
-    " o::=+*#%#*+........::o ",
-    "  +*#%#*+=.........::o  ",
-    "   %#*+...........::o   ",
-    "     oo::::::::::oo     ",
-    "         oooooo         ",
+    "         *****+         ",
+    "     *##%%%%%%%%#*+     ",
+    "   *#%%%%%%%%%%%#+      ",
+    "  *#%%%%%%%%%%*      +  ",
+    " *#%%%%%%%%#+      *##+ ",
+    " *%%%%%%%*      +#%%##* ",
+    " *#%%%#+      *%%%####* ",
+    " *#%*      +#%%%%####*+ ",
+    "  +      *%%%#######*+  ",
+    "      +*##########**+   ",
+    "     ++**######**+=     ",
+    "         ==++==         ",
 ];
 
 /// Full 40x20 OVRIN Crescent shaded ASCII mark (preserved for reuse).
@@ -112,15 +112,9 @@ const BAND_HALF_WIDTH: f32 = 7.0;
 const CLI_SWEEP_FRAMES: usize = 18;
 const CLI_SWEEP_FRAME_MS: u64 = 38;
 
-/// Map a density ramp glyph to its RGB color and bold flag.
-///
-/// Gold stripe / crescent ramp: `- = + * # % @`.
-/// Obsidian disc ramp (Soliton solid black circle): `. : o`.
+/// Map a density ramp glyph to its metallic OVRIN Gold RGB color and bold flag.
 pub fn glyph_tone(ch: char) -> Option<((u8, u8, u8), bool)> {
     match ch {
-        '.' => Some(((26, 28, 36), false)),
-        ':' => Some(((44, 47, 58), false)),
-        'o' => Some(((72, 76, 90), false)),
         '-' => Some(((108, 78, 24), false)),
         '=' => Some(((146, 108, 32), false)),
         '+' => Some(((184, 140, 44), false)),
@@ -540,7 +534,7 @@ mod tests {
             })
             .collect::<Vec<_>>()
             .join("\n");
-        assert!(rendered.contains("oooooo"));
+        assert!(rendered.contains("%%%%"));
         assert!(rendered.contains("Z E N O"));
     }
 
